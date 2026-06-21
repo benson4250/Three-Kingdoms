@@ -1,0 +1,37 @@
+# GitHub Actions 靜態網頁自動部署工作流
+name: Deploy Game to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    concurrency: ci-${{ github.ref }} # 避免並行部署衝突
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 🛎️
+        uses: actions/checkout@v4
+
+      - name: Install and Build 🔧
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies 📦
+        run: npm ci # 比 npm install 更乾淨、適合 CI 構建
+
+      - name: Build project 🚀
+        run: npm run build
+
+      - name: Deploy to GitHub Pages 🚀
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: dist # Vite 預設打包目錄
+          branch: gh-pages # 自動推送部署代碼至此分支

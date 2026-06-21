@@ -1,0 +1,303 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap');
+
+:root {
+  font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* 古典金碧配色 */
+  --bg-dark: #0a0a09;
+  --bg-card: rgba(18, 18, 16, 0.85);
+  --wood-dark: #1f140e;
+  --wood-light: #2c1a11;
+  --gold-primary: #d4af37;
+  --gold-light: #f3e5ab;
+  --jade-green: #3a7d44;
+  --jade-light: #83c5be;
+  --vermilion: #b23b3b;
+  --ink-black: #111111;
+
+  /* SSR/SR/R Rarity Colors */
+  --color-ssr: #f59e0b;
+  --color-sr: #a855f7;
+  --color-r: #3b82f6;
+
+  color-scheme: dark;
+  background-color: var(--bg-dark);
+  color: #e5e7eb;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at center, #1b1612 0%, #0a0a09 100%);
+  overflow-x: hidden;
+}
+
+/* 捲軸美化 */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-dark);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--wood-light);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold-primary);
+}
+
+/* 全域玻璃擬物框 */
+.glass-panel {
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.15);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255, 255, 255, 0.05);
+}
+
+/* 古風紋理與裝飾線 */
+.china-border {
+  position: relative;
+}
+.china-border::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+  border: 1px dashed rgba(212, 175, 55, 0.25);
+  pointer-events: none;
+  border-radius: 8px;
+}
+
+/* 華麗金屬字體 */
+.title-gold {
+  font-family: 'Cinzel', 'Noto Sans TC', serif;
+  background: linear-gradient(135deg, #fff7d6 0%, var(--gold-primary) 50%, #855f00 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+/* 飄逸玉石字體 */
+.title-jade {
+  font-family: 'Cinzel', 'Noto Sans TC', serif;
+  background: linear-gradient(135deg, #e6fffa 0%, #2bb673 50%, #0d5c34 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  font-weight: 800;
+}
+
+/* 武將稀有度發光效果 */
+.glow-ssr {
+  box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+  border-color: rgba(245, 158, 11, 0.6) !important;
+}
+.glow-sr {
+  box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+  border-color: rgba(168, 85, 247, 0.5) !important;
+}
+.glow-r {
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.25);
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+
+/* 按鈕動畫與音效觸發質感 */
+.btn-gold {
+  background: linear-gradient(135deg, #d4af37 0%, #b8901c 100%);
+  color: #111;
+  font-weight: 700;
+  border: 1px solid #fff7d6;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 10px rgba(184, 144, 28, 0.2);
+}
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(212, 175, 55, 0.4);
+  background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 100%);
+}
+.btn-gold:active {
+  transform: translateY(1px);
+}
+.btn-gold:disabled {
+  background: #333;
+  color: #777;
+  border-color: #444;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn-wood {
+  background: linear-gradient(135deg, var(--wood-light) 0%, var(--wood-dark) 100%);
+  color: var(--gold-light);
+  font-weight: 500;
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-wood:hover:not(:disabled) {
+  border-color: var(--gold-primary);
+  background: linear-gradient(135deg, #3d2518 0%, var(--wood-light) 100%);
+  box-shadow: 0 0 8px rgba(212, 175, 55, 0.2);
+}
+.btn-wood:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 武將精緻卡片 */
+.hero-card {
+  position: relative;
+  width: 140px;
+  height: 200px;
+  border-radius: 8px;
+  border: 2px solid #333;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.hero-card:hover {
+  transform: translateY(-5px) scale(1.02);
+}
+
+.hero-card-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.5) 60%, transparent 100%);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+/* 抽卡翻轉動畫 */
+.card-container {
+  perspective: 1000px;
+  width: 220px;
+  height: 310px;
+}
+.card-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.card-flipper.flipped {
+  transform: rotateY(180deg);
+}
+.card-front, .card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  border-radius: 12px;
+  border: 2px solid var(--gold-primary);
+  box-sizing: border-box;
+}
+.card-back {
+  /* 抽卡前背面 */
+  background: radial-gradient(circle, #2b1c13 0%, #110905 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+}
+.card-front {
+  /* 抽卡翻開正面 */
+  transform: rotateY(180deg);
+  background: #181816;
+}
+
+/* 佈陣格子樣式 */
+.formation-cell {
+  background: rgba(31, 20, 14, 0.5);
+  border: 1.5px dashed rgba(212, 175, 55, 0.3);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  position: relative;
+}
+.formation-cell.hovered {
+  background: rgba(212, 175, 55, 0.15);
+  border-color: var(--gold-primary);
+  box-shadow: 0 0 8px var(--gold-primary);
+}
+.formation-cell.occupied {
+  border-style: solid;
+  border-color: rgba(212, 175, 55, 0.6);
+}
+
+/* 飄字動畫 */
+@keyframes floatUp {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-8px) scale(1.1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-25px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-35px);
+  }
+}
+.float-text {
+  animation: floatUp 0.8s forwards;
+  pointer-events: none;
+  font-weight: 900;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+
+/* 大招釋放字體動畫 */
+@keyframes skillCast {
+  0% {
+    opacity: 0;
+    transform: translateY(15px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.2);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-15px) scale(0.9);
+  }
+}
+.skill-cast-text {
+  animation: skillCast 1.2s forwards;
+  pointer-events: none;
+  font-weight: 900;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 10px currentColor;
+}
