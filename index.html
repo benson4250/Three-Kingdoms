@@ -2,21 +2,24 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>現代戰術：北風行動</title>
+    <title>現代戰術：北風行動 (Phase 2)</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
     <style>
         body { margin: 0; background-color: #222; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-family: sans-serif; }
-        #ui-layer { position: absolute; top: 10px; left: 10px; pointer-events: none; }
-        .instruction { background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px; }
+        #ui-layer { position: absolute; top: 10px; left: 10px; pointer-events: none; text-shadow: 1px 1px 2px black; z-index: 100; }
+        .instruction { background: rgba(0,0,0,0.7); padding: 15px; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+        .highlight { color: #ffcc00; font-weight: bold; }
     </style>
 </head>
 <body>
     <div id="ui-layer">
         <div class="instruction">
-            <strong>操作說明：</strong><br>
-            * 滑鼠左鍵：點擊空地移動步兵<br>
-            * 按鍵 [A] + 滑鼠點擊：呼叫火砲支援 (產生彈坑)<br>
-            * 注意：步兵進入中央深色區域 (壕溝) 時速度會減慢
+            <strong>核心系統測試 V2</strong><br>
+            <hr style="border-color:#555;">
+            * <span class="highlight">滑鼠左鍵</span>：點擊空地移動步兵<br>
+            * <span class="highlight">[A] 鍵 + 點擊</span>：呼叫 155mm 火砲 (具範圍殺傷)<br>
+            * <span class="highlight">[U] 鍵 + 點擊</span>：部署 UAV 偵察機 (大範圍索敵)<br>
+            * <span class="highlight">自動交戰</span>：步兵靠近敵軍會自動開火射擊
         </div>
     </div>
 
@@ -34,82 +37,171 @@
         let player;
         let target;
         let isArtilleryMode = false;
+        let isUAVMode = false;
         let trenchZone;
         let craters = [];
+        let enemies = [];
+        let uav;
+        let fow;
+        let lastFired = 0;
 
         function preload() {}
 
         function create() {
-            // 繪製背景草地
-            this.add.rectangle(400, 300, 800, 600, 0x4d6633);
+            // 1. 繪製背景與壕溝
+            this.add.rectangle(400, 300, 800, 600, 0x4d6633); // 草地
+            trenchZone = this.add.rectangle(400, 300, 200, 400, 0x3d2b1f); // 泥土壕溝
+            this.physics.add.existing(trenchZone, true);
 
-            // 繪製壕溝區塊 (模擬高低差地形)
-            trenchZone = this.add.rectangle(400, 300, 200, 400, 0x3d2b1f);
-            this.physics.add.existing(trenchZone, true); 
+            // 2. 部署敵軍 (隱藏在迷霧中)
+            let enemyPositions = [[450, 200], [350, 400], [600, 500]];
+            enemyPositions.forEach(pos => {
+                let enemy = this.add.rectangle(pos[0], pos[1], 20, 20, 0xff0000);
+                this.physics.add.existing(enemy);
+                enemy.hp = 100;
+                enemies.push(enemy);
+            });
 
-            // 建立玩家單位 (藍色方塊代表步兵)
-            player = this.add.rectangle(100, 300, 20, 20, 0x00aaff);
+            // 3. 部署玩家單位與 UAV
+            player = this.add.rectangle(100, 300, 20, 20, 0x00aaff); // 藍色步兵
             this.physics.add.existing(player);
-            player.body.setCollideWorldBounds(true);
-            
-            // 目標點標記
-            target = new Phaser.Math.Vector2();
+            target = new Phaser.Math.Vector2(100, 300);
 
-            // 滑鼠點擊事件
+            uav = this.add.circle(-100, -100, 6, 0xffff00); // 黃色無人機
+            this.physics.add.existing(uav);
+            uav.target = new Phaser.Math.Vector2(-100, -100);
+            uav.active = false;
+
+            // 4. 建立戰爭迷霧 (Fog of War)
+            fow = this.add.renderTexture(0, 0, 800, 600);
+            fow.setDepth(10); // 確保黑霧覆蓋在所有單位之上
+
+            // 建立挖空迷霧的「筆刷」
+            let brushPlayer = this.make.graphics();
+            brushPlayer.fillStyle(0xffffff, 1);
+            brushPlayer.fillCircle(0, 0, 100); // 步兵視野半徑：100
+            brushPlayer.generateTexture('brush_player', 200, 200);
+            brushPlayer.destroy();
+
+            let brushUAV = this.make.graphics();
+            brushUAV.fillStyle(0xffffff, 1);
+            brushUAV.fillCircle(0, 0, 180); // UAV視野半徑：180
+            brushUAV.generateTexture('brush_uav', 360, 360);
+            brushUAV.destroy();
+
+            // 5. 玩家操作輸入邏輯
             this.input.on('pointerdown', function (pointer) {
                 if (isArtilleryMode) {
                     callArtillery(this, pointer.x, pointer.y);
-                    isArtilleryMode = false; // 呼叫後解除火砲模式
+                    isArtilleryMode = false;
+                } else if (isUAVMode) {
+                    deployUAV(this, pointer.x, pointer.y);
+                    isUAVMode = false;
                 } else {
                     target.x = pointer.x;
                     target.y = pointer.y;
-                    this.physics.moveToObject(player, target, 150); // 預設移動速度 150
+                    this.physics.moveToObject(player, target, 120); // 預設移速
                 }
             }, this);
 
-            // 監聽鍵盤 [A] 鍵切換火砲模式
-            this.input.keyboard.on('keydown-A', function () {
-                isArtilleryMode = true;
-                console.log("火砲支援已就緒，請點擊目標區域！");
+            this.input.keyboard.on('keydown-A', () => { 
+                isArtilleryMode = true; isUAVMode = false; 
+                console.log("火砲就緒"); 
+            });
+            this.input.keyboard.on('keydown-U', () => { 
+                isUAVMode = true; isArtilleryMode = false; 
+                console.log("UAV就緒"); 
             });
         }
 
-        function update() {
-            // 抵達目標點時停止移動
-            const distance = Phaser.Math.Distance.Between(player.x, player.y, target.x, target.y);
-            if (player.body.speed > 0 && distance < 5) {
+        function update(time) {
+            // 步兵移動與停止
+            if (Phaser.Math.Distance.Between(player.x, player.y, target.x, target.y) < 5) {
                 player.body.reset(target.x, target.y);
             }
 
-            // 壕溝減速邏輯 (利用交集判斷)
-            const inTrench = Phaser.Geom.Rectangle.Contains(
-                new Phaser.Geom.Rectangle(trenchZone.x - 100, trenchZone.y - 200, 200, 400), 
-                player.x, 
-                player.y
-            );
+            // UAV 移動與盤旋特效
+            if (uav.active) {
+                if (Phaser.Math.Distance.Between(uav.x, uav.y, uav.target.x, uav.target.y) < 5) {
+                    uav.body.reset(uav.target.x, uav.target.y);
+                }
+                // 微幅盤旋震動效果
+                uav.x += Math.sin(time / 200) * 0.5;
+                uav.y += Math.cos(time / 200) * 0.5;
+            }
 
-            if (inTrench && player.body.speed > 0) {
-                this.physics.moveToObject(player, target, 50); // 壕溝內速度降為 50
-            } else if (!inTrench && player.body.speed > 0) {
-                this.physics.moveToObject(player, target, 150); // 地表恢復速度 150
+            // 壕溝地形減速判斷 (X:300~500, Y:100~500)
+            const inTrench = Phaser.Geom.Rectangle.Contains(new Phaser.Geom.Rectangle(300, 100, 200, 400), player.x, player.y);
+            if (player.body.speed > 0) {
+                this.physics.moveToObject(player, target, inTrench ? 50 : 120);
+            }
+
+            // 自動開火系統 (每 0.4 秒偵測一次)
+            if (time > lastFired + 400) { 
+                let closestEnemy = getClosestEnemyInSight(player.x, player.y, 100);
+                if (closestEnemy) {
+                    shoot(this, player, closestEnemy);
+                    lastFired = time;
+                }
+            }
+
+            // 每幀刷新戰爭迷霧
+            fow.clear();
+            fow.fill(0x000000, 0.95); // 95% 不透明度的黑霧
+            fow.erase('brush_player', player.x - 100, player.y - 100);
+            if (uav.active) {
+                fow.erase('brush_uav', uav.x - 180, uav.y - 180);
             }
         }
 
-        // 呼叫火砲支援的函數
+        // 部署 UAV 邏輯
+        function deployUAV(scene, x, y) {
+            if (!uav.active) {
+                uav.setPosition(player.x, player.y); // 初次從步兵位置起飛
+                uav.active = true;
+            }
+            uav.target.set(x, y);
+            scene.physics.moveToObject(uav, uav.target, 250); // UAV 飛行速度極快
+        }
+
+        // 火砲呼叫邏輯
         function callArtillery(scene, x, y) {
-            // 建立彈坑 (黑色圓形)
-            let crater = scene.add.circle(x, y, 30, 0x111111);
-            craters.push(crater);
+            // 彈坑與爆炸視覺
+            scene.add.circle(x, y, 35, 0x111111);
+            let explosion = scene.add.circle(x, y, 5, 0xff5500);
+            scene.tweens.add({ targets: explosion, scale: 8, alpha: 0, duration: 400, onComplete: () => explosion.destroy() });
             
-            // 簡易爆炸特效 (瞬間擴大的紅色圓形)
-            let explosion = scene.add.circle(x, y, 10, 0xff5500);
-            scene.tweens.add({
-                targets: explosion,
-                scale: 5,
-                alpha: 0,
-                duration: 500,
-                onComplete: () => explosion.destroy()
+            // 範圍傷害判定 (半徑 60 內直接秒殺)
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                if (Phaser.Math.Distance.Between(x, y, enemies[i].x, enemies[i].y) < 60) {
+                    enemies[i].destroy();
+                    enemies.splice(i, 1);
+                }
+            }
+        }
+
+        // 鎖定最近且在視野內的敵軍
+        function getClosestEnemyInSight(x, y, range) {
+            let closest = null;
+            let minDist = range;
+            enemies.forEach(enemy => {
+                let dist = Phaser.Math.Distance.Between(x, y, enemy.x, enemy.y);
+                if (dist < minDist) { minDist = dist; closest = enemy; }
             });
+            return closest;
+        }
+
+        // 步兵開火視覺與傷害計算
+        function shoot(scene, shooter, target) {
+            // 畫出子彈軌跡
+            let line = scene.add.line(0, 0, shooter.x, shooter.y, target.x, target.y, 0xffcc00).setOrigin(0, 0);
+            scene.tweens.add({ targets: line, alpha: 0, duration: 100, onComplete: () => line.destroy() });
+            
+            target.hp -= 34; // 3槍擊殺 (34*3 > 100)
+            if (target.hp <= 0) {
+                target.destroy();
+                enemies.splice(enemies.indexOf(target), 1);
+            }
         }
     </script>
 </body>
