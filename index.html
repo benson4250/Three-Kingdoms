@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>現代戰術：北風行動</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
+    <style>
+        body { margin: 0; background-color: #222; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-family: sans-serif; }
+        #ui-layer { position: absolute; top: 10px; left: 10px; pointer-events: none; }
+        .instruction { background: rgba(0,0,0,0.7); padding: 10px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div id="ui-layer">
+        <div class="instruction">
+            <strong>操作說明：</strong><br>
+            * 滑鼠左鍵：點擊空地移動步兵<br>
+            * 按鍵 [A] + 滑鼠點擊：呼叫火砲支援 (產生彈坑)<br>
+            * 注意：步兵進入中央深色區域 (壕溝) 時速度會減慢
+        </div>
+    </div>
+
+    <script>
+        const config = {
+            type: Phaser.AUTO,
+            width: 800,
+            height: 600,
+            physics: { default: 'arcade', arcade: { debug: false } },
+            scene: { preload: preload, create: create, update: update }
+        };
+
+        const game = new Phaser.Game(config);
+
+        let player;
+        let target;
+        let isArtilleryMode = false;
+        let trenchZone;
+        let craters = [];
+
+        function preload() {}
+
+        function create() {
+            // 繪製背景草地
+            this.add.rectangle(400, 300, 800, 600, 0x4d6633);
+
+            // 繪製壕溝區塊 (模擬高低差地形)
+            trenchZone = this.add.rectangle(400, 300, 200, 400, 0x3d2b1f);
+            this.physics.add.existing(trenchZone, true); 
+
+            // 建立玩家單位 (藍色方塊代表步兵)
+            player = this.add.rectangle(100, 300, 20, 20, 0x00aaff);
+            this.physics.add.existing(player);
+            player.body.setCollideWorldBounds(true);
+            
+            // 目標點標記
+            target = new Phaser.Math.Vector2();
+
+            // 滑鼠點擊事件
+            this.input.on('pointerdown', function (pointer) {
+                if (isArtilleryMode) {
+                    callArtillery(this, pointer.x, pointer.y);
+                    isArtilleryMode = false; // 呼叫後解除火砲模式
+                } else {
+                    target.x = pointer.x;
+                    target.y = pointer.y;
+                    this.physics.moveToObject(player, target, 150); // 預設移動速度 150
+                }
+            }, this);
+
+            // 監聽鍵盤 [A] 鍵切換火砲模式
+            this.input.keyboard.on('keydown-A', function () {
+                isArtilleryMode = true;
+                console.log("火砲支援已就緒，請點擊目標區域！");
+            });
+        }
+
+        function update() {
+            // 抵達目標點時停止移動
+            const distance = Phaser.Math.Distance.Between(player.x, player.y, target.x, target.y);
+            if (player.body.speed > 0 && distance < 5) {
+                player.body.reset(target.x, target.y);
+            }
+
+            // 壕溝減速邏輯 (利用交集判斷)
+            const inTrench = Phaser.Geom.Rectangle.Contains(
+                new Phaser.Geom.Rectangle(trenchZone.x - 100, trenchZone.y - 200, 200, 400), 
+                player.x, 
+                player.y
+            );
+
+            if (inTrench && player.body.speed > 0) {
+                this.physics.moveToObject(player, target, 50); // 壕溝內速度降為 50
+            } else if (!inTrench && player.body.speed > 0) {
+                this.physics.moveToObject(player, target, 150); // 地表恢復速度 150
+            }
+        }
+
+        // 呼叫火砲支援的函數
+        function callArtillery(scene, x, y) {
+            // 建立彈坑 (黑色圓形)
+            let crater = scene.add.circle(x, y, 30, 0x111111);
+            craters.push(crater);
+            
+            // 簡易爆炸特效 (瞬間擴大的紅色圓形)
+            let explosion = scene.add.circle(x, y, 10, 0xff5500);
+            scene.tweens.add({
+                targets: explosion,
+                scale: 5,
+                alpha: 0,
+                duration: 500,
+                onComplete: () => explosion.destroy()
+            });
+        }
+    </script>
+</body>
+</html>
